@@ -1,0 +1,5 @@
+{
+  "name": "Discord Lite",
+  "description": "A simplified Discord clone using Firebase Realtime Database for serverless group chat.",
+  "requestFramePermissions": []
+}

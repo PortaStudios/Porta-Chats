@@ -1,0 +1,47 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        // Users can read/write their own profile
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "groups": {
+      "$groupName": {
+        // Only members can read the group data
+        ".read": "auth != null && root.child('groups').child($groupName).child('members').child(auth.uid).exists()",
+        
+        // Only members can write to the group (e.g. add messages)
+        // But we need to allow non-members to join (write to members list) if they know the name?
+        // The prompt says "If the name exists, the user is automatically added".
+        // This implies any auth user can add themselves to members if they know the group name.
+        // So we split the write rules.
+        
+        "members": {
+           // Anyone can join (add their own UID) if they are authenticated
+           "$uid": {
+             ".write": "auth != null && auth.uid === $uid",
+             ".validate": "newData.val() === true"
+           }
+        },
+
+        "messages": {
+          ".read": "auth != null && root.child('groups').child($groupName).child('members').child(auth.uid).exists()",
+          "$msgId": {
+            // Validate message structure
+            ".validate": "newData.hasChildren(['text', 'sender', 'timestamp']) && newData.child('timestamp').isNumber() && newData.child('sender').val() === auth.uid",
+
+            // Prevent editing old messages (allow write if new or if timestamp is recent)
+            // Actually, prompt says "Prevent editing messages older than 24 hours".
+            // And "Allow only group members to read/write messages".
+            ".write": "auth != null && root.child('groups').child($groupName).child('members').child(auth.uid).exists() && (!data.exists() || newData.child('timestamp').val() > (now - 86400000))"
+          }
+        },
+        
+        // Allow creating the group if it doesn't exist
+        ".write": "auth != null && !data.exists()"
+      }
+    }
+  }
+}
